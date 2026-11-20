@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookshop | Security Assessment Target</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #263348;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --success: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid #334155;
+      padding: 1rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 1.35rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; }
+    .search-bar { display: flex; gap: 0.5rem; flex: 1; max-width: 480px; }
+    input, textarea, select {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      width: 100%;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.secondary:hover { background: #475569; }
+    .nav-actions { display: flex; gap: 0.6rem; align-items: center; }
+    .container { max-width: 1180px; margin: 2rem auto; padding: 0 1.5rem; }
+    .banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .badge {
+      display: inline-block;
+      background: #0f172a;
+      color: var(--accent);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+    .author { color: var(--muted); font-size: 0.88rem; margin-bottom: 0.75rem; }
+    .desc { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 1rem; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid #334155; }
+    .price { font-size: 1.15rem; font-weight: 700; color: var(--success); }
+    .card-actions { display: flex; gap: 0.5rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid #475569; border-radius: 10px;
+      width: 100%; max-width: 520px; padding: 1.5rem; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .review-item { background: #0f172a; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.6rem; border: 1px solid #334155; }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 2rem; border-top: 1px solid #1e293b; margin-top: 3rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">📚 Bookshop</div>
+    <form class="search-bar" onsubmit="handleSearch(event)">
+      <input type="text" id="searchInput" placeholder="Search books by title, author, or category..." />
+      <button type="submit">Search</button>
+    </form>
+    <div class="nav-actions">
+      <button class="secondary" onclick="openBasket()">Basket (<span id="basketCount">0</span>)</button>
+      <button class="secondary" onclick="openOrders()">Orders API</button>
+      <button id="authBtn" onclick="openAuthModal()">Login / Register</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="banner">
+      <span id="statusText">Isolated Local Environment (<code>127.0.0.1:3000</code>) — Ready for Security Assessment</span>
+      <button class="secondary" onclick="loadBooks()">Reset Filter</button>
+    </div>
+    <div id="searchBanner" style="margin-bottom: 1rem; color: var(--accent);"></div>
+    <div class="grid" id="bookGrid"></div>
+  </main>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Account Access</h2>
+        <button class="secondary" onclick="closeModals()">✕</button>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <h4 style="margin-bottom: 0.5rem;">Login</h4>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="text" id="loginEmail" placeholder="alice@bookshop.local" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="password123" required />
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+      <hr style="border-color: #334155; margin: 1.25rem 0;" />
+      <form onsubmit="handleRegister(event)">
+        <h4 style="margin-bottom: 0.5rem;">Create Account</h4>
+        <div class="form-group"><label>Full Name</label><input type="text" id="regName" required /></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" required /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="regPassword" required /></div>
+        <div class="form-group"><label>Shipping Address</label><input type="text" id="regAddress" /></div>
+        <button type="submit" class="secondary">Register</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reviews Modal -->
+  <div class="modal-backdrop" id="reviewsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="reviewBookTitle">Book Reviews</h2>
+        <button class="secondary" onclick="closeModals()">✕</button>
+      </div>
+      <div id="reviewsList" style="margin-bottom: 1rem;"></div>
+      <form onsubmit="submitReview(event)">
+        <div class="form-group"><label>Your Name</label><input type="text" id="revAuthor" placeholder="Reader" /></div>
+        <div class="form-group"><label>Review Comment</label><textarea id="revComment" rows="3" required></textarea></div>
+        <button type="submit">Post Review</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Basket Modal -->
+  <div class="modal-backdrop" id="basketModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Shopping Basket</h2>
+        <button class="secondary" onclick="closeModals()">✕</button>
+      </div>
+      <div id="basketItems" style="margin-bottom: 1rem;"></div>
+      <div class="form-group">
+        <label>Shipping Address</label>
+        <input type="text" id="checkoutAddress" placeholder="221B Baker Street, London" />
+      </div>
+      <button onclick="checkout()">Place Order</button>
+    </div>
+  </div>
+
+  <!-- Orders Modal -->
+  <div class="modal-backdrop" id="ordersModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Customer Orders (<code>GET /api/orders</code>)</h2>
+        <button class="secondary" onclick="closeModals()">✕</button>
+      </div>
+      <div id="ordersList"></div>
+    </div>
+  </div>
+
+  <footer>
+    Bookshop — Deliberately Vulnerable Web Application for Local Cybersecurity Coursework
+  </footer>
+
+  <script>
+    let books = [];
+    let basket = [];
+    let activeBookId = null;
+
+    // VULNERABILITY (A07): JWT stored in localStorage (accessible to XSS)
+    function updateAuthUI() {
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      const authBtn = document.getElementById('authBtn');
+      const statusText = document.getElementById('statusText');
+      if (user) {
+        authBtn.textContent = `Logout (${user.name})`;
+        authBtn.onclick = () => {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          updateAuthUI();
+        };
+        statusText.innerHTML = `Logged in as <strong>${user.email}</strong> (Role: <code>${user.role}</code>)`;
+      } else {
+        authBtn.textContent = 'Login / Register';
+        authBtn.onclick = openAuthModal;
+        statusText.innerHTML = 'Isolated Local Environment (<code>127.0.0.1:3000</code>) — Ready for Security Assessment';
+      }
+    }
+
+    async function loadBooks() {
+      document.getElementById('searchBanner').innerHTML = '';
+      document.getElementById('searchInput').value = '';
+      const res = await fetch('/api/books');
+      books = await res.json();
+      renderBooks(books);
+    }
+
+    function renderBooks(list) {
+      const grid = document.getElementById('bookGrid');
+      grid.innerHTML = list.map(b => `
+        <div class="card">
+          <div>
+            <span class="badge">${b.category}</span>
+            <h3>${b.title}</h3>
+            <div class="author">by ${b.author}</div>
+            <p class="desc">${b.description}</p>
+          </div>
+          <div class="price-row">
+            <span class="price">£${Number(b.price).toFixed(2)}</span>
+            <div class="card-actions">
+              <button class="secondary" onclick="openReviews(${b.id}, '${b.title.replace(/'/g, "\\'")}')">Reviews</button>
+              <button onclick="addToBasket(${b.id})">Add</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function handleSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById('searchInput').value;
+      const res = await fetch(`/api/books/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById('searchBanner').textContent = `Database Error: ${data.error}`;
+        return;
+      }
+      // VULNERABILITY (A05 Reflected XSS): Unsanitized innerHTML rendering of search term
+      document.getElementById('searchBanner').innerHTML = `Showing ${data.results.length} result(s) for: <strong>${data.query}</strong>`;
+      renderBooks(data.results);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Login failed');
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      updateAuthUI();
+      closeModals();
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('regName').value,
+        email: document.getElementById('regEmail').value,
+        password: document.getElementById('regPassword').value,
+        address: document.getElementById('regAddress').value
+      };
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Registration failed');
+      alert('Account created! You can now sign in.');
+    }
+
+    async function openReviews(bookId, title) {
+      activeBookId = bookId;
+      document.getElementById('reviewBookTitle').textContent = `Reviews: ${title}`;
+      const res = await fetch(`/api/books/${bookId}/reviews`);
+      const reviews = await res.json();
+      // VULNERABILITY (A05 Stored XSS): Renders stored review comments with innerHTML
+      document.getElementById('reviewsList').innerHTML = reviews.length
+        ? reviews.map(r => `<div class="review-item"><strong>${r.author}</strong><p>${r.comment}</p></div>`).join('')
+        : '<p style="color: var(--muted);">No reviews yet.</p>';
+      document.getElementById('reviewsModal').classList.add('open');
+    }
+
+    async function submitReview(e) {
+      e.preventDefault();
+      const author = document.getElementById('revAuthor').value || 'Anonymous';
+      const comment = document.getElementById('revComment').value;
+      await fetch(`/api/books/${activeBookId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ author, comment })
+      });
+      document.getElementById('revComment').value = '';
+      openReviews(activeBookId, document.getElementById('reviewBookTitle').textContent.replace('Reviews: ', ''));
+    }
+
+    function addToBasket(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (book) {
+        basket.push(book);
+        document.getElementById('basketCount').textContent = basket.length;
+      }
+    }
+
+    function openBasket() {
+      const container = document.getElementById('basketItems');
+      if (!basket.length) {
+        container.innerHTML = '<p style="color: var(--muted);">Your basket is empty.</p>';
+      } else {
+        const total = basket.reduce((sum, item) => sum + Number(item.price), 0);
+        container.innerHTML = basket.map(i => `<div>• ${i.title} — £${Number(i.price).toFixed(2)}</div>`).join('') +
+          `<hr style="border-color:#334155;margin:0.75rem 0;"><strong>Total: £${total.toFixed(2)}</strong>`;
+      }
+      document.getElementById('basketModal').classList.add('open');
+    }
+
+    async function checkout() {
+      if (!basket.length) return alert('Basket is empty');
+      const user = JSON.parse(localStorage.getItem('user') || '{"id": 2}');
+      const total = basket.reduce((sum, i) => sum + Number(i.price), 0);
+      const items = basket.map(i => i.title).join(', ');
+      const shipping_address = document.getElementById('checkoutAddress').value || user.address || '221B Baker Street';
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: user.id, items, total, shipping_address })
+      });
+      basket = [];
+      document.getElementById('basketCount').textContent = '0';
+      closeModals();
+      alert('Order placed!');
+    }
+
+    async function openOrders() {
+      const res = await fetch('/api/orders');
+      const orders = await res.json();
+      document.getElementById('ordersList').innerHTML = orders.map(o =>
+        `<div class="review-item"><strong>Order #${o.id} (User ID: ${o.user_id})</strong><br/>Items: ${o.items}<br/>Address: ${o.shipping_address} | Status: ${o.status}</div>`
+      ).join('');
+      document.getElementById('ordersModal').classList.add('open');
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); }
+
+    updateAuthUI();
+    loadBooks();
+  </script>
+</body>
+</html>
