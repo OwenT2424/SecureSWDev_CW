@@ -121,7 +121,8 @@
 
   <main class="container">
     <div class="banner">
-      <span id="statusText">Isolated Local Environment (<code>127.0.0.1:3000</code>) — Ready for Security Assessment</span>
+      <span id="statusText">Isolated Local Environment — Ready for Security Assessment</span>
+
       <button class="secondary" onclick="loadBooks()">Reset Filter</button>
     </div>
     <div id="searchBanner" style="margin-bottom: 1rem; color: var(--accent);"></div>
@@ -227,7 +228,7 @@
       } else {
         authBtn.textContent = 'Login / Register';
         authBtn.onclick = openAuthModal;
-        statusText.innerHTML = 'Isolated Local Environment (<code>127.0.0.1:3000</code>) — Ready for Security Assessment';
+        statusText.textContent = `Isolated Local Environment (${window.location.host}) — Ready for Security Assessment`;
       }
     }
 
