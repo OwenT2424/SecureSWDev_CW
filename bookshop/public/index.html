@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bookshop | Security Assessment Target</title>
+  <title>Bookshop | Online Bookstore</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E">
   <style>
     :root {
@@ -931,7 +931,7 @@ main {
     </form>
     <div class="nav-actions">
       <button class="secondary" onclick="openBasket()">Basket (<span id="basketCount">0</span>)</button>
-      <button class="secondary" onclick="openOrders()">Orders API</button>
+      <button class="secondary" onclick="openOrders()">Orders</button>
       <button id="authBtn" onclick="openAuthModal()">Login / Register</button>
     </div>
   </header>
@@ -966,7 +966,7 @@ main {
   <p>Find your next great read.</p>
 </div>
     <div class="banner">
-      <span id="statusText">Isolated Local Environment — Ready for Security Assessment</span>
+      <span id="statusText">Welcome to Bookshop — Enjoy browsing our collection!</span>
 
       <button class="secondary" onclick="loadBooks()">Reset Filter</button>
     </div>
@@ -1151,7 +1151,7 @@ main {
   </div>
 
   <footer>
-    Bookshop — Deliberately Vulnerable Web Application for Local Cybersecurity Coursework
+    Bookshop — Hey there bookworm!
   </footer>
 
   <script>
@@ -1175,7 +1175,7 @@ main {
       } else {
         authBtn.textContent = 'Login / Register';
         authBtn.onclick = openAuthModal;
-        statusText.textContent = `Isolated Local Environment (${window.location.host}) — Ready for Security Assessment`;
+        statusText.textContent = 'Welcome to Bookshop — Enjoy browsing our collection!';
       }
     }
 
