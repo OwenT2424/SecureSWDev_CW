@@ -1603,6 +1603,35 @@ html {
     border-image-width: 18px;
   }
 }
+
+.cursor-trail-heart {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  color: #f36cae;
+  font: 16px/1 Arial, sans-serif;
+  user-select: none;
+  animation: cursor-heart-drift 850ms ease-out forwards;
+}
+
+@keyframes cursor-heart-drift {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift-x)), calc(-50% + var(--drift-y)))
+      rotate(var(--rotation)) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .cursor-trail-heart {
+    display: none;
+    animation: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -1610,6 +1639,13 @@ html {
   Skip to main content
 </a>
   <audio id="backgroundMusic" src="p3.mp3" loop preload="auto" autoplay></audio>
+  <audio id="buttonClickSound" src="/59.%20Home%20Line%20Dec.mp3" preload="auto"></audio>
+  <audio id="addButtonSound" src="/61.%20Home%20Newapp%20Dialog.mp3" preload="auto"></audio>
+  <audio id="registerButtonSound" src="/68.%20Home%20Open%20Wrapped.mp3" preload="auto"></audio>
+  <audio id="signInButtonSound" src="/62.%20Home%20Newapp%20Dialog2.mp3" preload="auto"></audio>
+  <audio id="placeOrderButtonSound" src="/63.%20Home%20Newapp%20Dialog3.mp3" preload="auto"></audio>
+  <audio id="removeButtonSound" src="/42.%20Home%20Cherry.mp3" preload="auto"></audio>
+  <audio id="mikuHoverSound" src="/EFT2.wav" preload="auto"></audio>
   <header>
     <div class="brand">MIKU Shop</div>
     <form class="search-bar" onsubmit="handleSearch(event)">
@@ -1783,7 +1819,7 @@ html {
         Read Reviews
       </button>
 
-      <button id="detailsAdd">
+      <button id="detailsAdd" class="add-to-basket">
         Add to Miku Basket
       </button>
     </div>
@@ -1807,7 +1843,7 @@ html {
           <label>Password</label>
           <input type="password" id="loginPassword" placeholder="password123" required />
         </div>
-        <button type="submit">Sign In</button>
+        <button type="submit" class="sign-in-button">Sign In</button>
       </form>
       <hr style="border-color: var(--border); margin: 1.25rem 0;" />
       <form onsubmit="handleRegister(event)">
@@ -1816,7 +1852,7 @@ html {
         <div class="form-group"><label>Email</label><input type="email" id="regEmail" required /></div>
         <div class="form-group"><label>Password</label><input type="password" id="regPassword" required /></div>
         <div class="form-group"><label>Shipping Address</label><input type="text" id="regAddress" /></div>
-        <button type="submit" class="secondary">Register</button>
+        <button type="submit" class="secondary register-button">Register</button>
       </form>
     </div>
   </div>
@@ -1849,7 +1885,7 @@ html {
         <label>Shipping Address</label>
         <input type="text" id="checkoutAddress" placeholder="221B Baker Street, London" />
       </div>
-      <button onclick="checkout()">Place Order</button>
+      <button class="place-order-button" onclick="checkout()">Place Order</button>
     </div>
   </div>
 
@@ -1976,7 +2012,7 @@ function resetCatalogueFilters() {
   Details
 </button>
               <button class="secondary" onclick="openReviews(${b.id}, '${b.title.replace(/'/g, "\\'")}')">Reviews</button>
-              <button onclick="addToBasket(${b.id})">Add</button>
+              <button class="add-to-basket" onclick="addToBasket(${b.id})">Add</button>
             </div>
           </div>
         </div>
@@ -2351,6 +2387,14 @@ document.querySelectorAll('.modal-backdrop')
   });
 
 const backgroundMusic = document.getElementById('backgroundMusic');
+const buttonClickSound = document.getElementById('buttonClickSound');
+const addButtonSound = document.getElementById('addButtonSound');
+const registerButtonSound = document.getElementById('registerButtonSound');
+const signInButtonSound = document.getElementById('signInButtonSound');
+const placeOrderButtonSound = document.getElementById('placeOrderButtonSound');
+const removeButtonSound = document.getElementById('removeButtonSound');
+const mikuImage = document.querySelector('.hero-miku');
+const mikuHoverSound = document.getElementById('mikuHoverSound');
 const musicPlayPause = document.getElementById('musicPlayPause');
 const rewindMusic = document.getElementById('rewindMusic');
 const fastForwardMusic = document.getElementById('fastForwardMusic');
@@ -2358,6 +2402,42 @@ const musicProgress = document.getElementById('musicProgress');
 const musicTime = document.getElementById('musicTime');
 const musicStatus = document.getElementById('musicStatus');
 backgroundMusic.volume = 0.6;
+
+document.addEventListener('click', event => {
+  if (!(event.target instanceof Element)) return;
+
+  const button = event.target.closest('button, .hero-button');
+  if (!button || button.matches('button:disabled')) return;
+
+  let sound = buttonClickSound;
+  if (button.classList.contains('sign-in-button')) {
+    sound = signInButtonSound;
+  } else if (button.classList.contains('register-button')) {
+    sound = registerButtonSound;
+  } else if (button.classList.contains('place-order-button')) {
+    sound = placeOrderButtonSound;
+  } else if (button.classList.contains('remove-button')) {
+    sound = removeButtonSound;
+  } else if (button.classList.contains('add-to-basket')) {
+    sound = addButtonSound;
+  }
+  sound.currentTime = 0;
+  sound.play().catch(error => {
+    console.warn('Button sound could not be played.', error);
+  });
+}, true);
+
+mikuImage.addEventListener('mouseenter', () => {
+  mikuHoverSound.currentTime = 0;
+  mikuHoverSound.play().catch(error => {
+    console.warn('Miku hover sound could not be played.', error);
+  });
+});
+
+mikuImage.addEventListener('mouseleave', () => {
+  mikuHoverSound.pause();
+  mikuHoverSound.currentTime = 0;
+});
 
 function formatMusicTime(seconds) {
   const totalSeconds = Math.floor(Number.isFinite(seconds) ? Math.max(seconds, 0) : 0);
@@ -2477,6 +2557,43 @@ updateMusicProgress();
 updateMusicPlayPause();
 
 startBackgroundMusic();
+
+if (
+  window.matchMedia('(pointer: fine)').matches &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+) {
+  let lastTrailX = -Infinity;
+  let lastTrailY = -Infinity;
+  let lastTrailTime = 0;
+
+  document.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+
+    const now = performance.now();
+    if (
+      Math.hypot(event.clientX - lastTrailX, event.clientY - lastTrailY) < 16 ||
+      now - lastTrailTime < 45
+    ) {
+      return;
+    }
+
+    const heart = document.createElement('span');
+    heart.className = 'cursor-trail-heart';
+    heart.textContent = '♥';
+    heart.setAttribute('aria-hidden', 'true');
+    heart.style.left = `${event.clientX}px`;
+    heart.style.top = `${event.clientY}px`;
+    heart.style.setProperty('--drift-x', `${Math.random() * 36 - 18}px`);
+    heart.style.setProperty('--drift-y', `${-24 - Math.random() * 24}px`);
+    heart.style.setProperty('--rotation', `${Math.random() * 50 - 25}deg`);
+    heart.addEventListener('animationend', () => heart.remove(), { once: true });
+    document.body.appendChild(heart);
+
+    lastTrailX = event.clientX;
+    lastTrailY = event.clientY;
+    lastTrailTime = now;
+  }, { passive: true });
+}
 
     updateAuthUI();
     loadBooks();
