@@ -1590,6 +1590,7 @@ body {
   border-image-width: 26px;
   border-image-repeat: round;
   background-clip: padding-box;
+  isolation: isolate;
 }
 
 html {
@@ -1601,6 +1602,71 @@ html {
     border-width: 18px;
     border-image-slice: 22;
     border-image-width: 18px;
+  }
+}
+
+.floating-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.floating-decoration {
+  position: absolute;
+  bottom: -2.5rem;
+  left: var(--left);
+  font-size: var(--size);
+  line-height: 1;
+  opacity: 0;
+  animation: background-float-up var(--duration) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+.floating-heart {
+  color: #64a9e8;
+}
+
+.floating-note {
+  color: #ffd447;
+}
+
+.floating-star {
+  color: #9b59d0;
+}
+
+.floating-flower {
+  color: #f36cae;
+}
+
+@keyframes background-float-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 0.48;
+  }
+  88% {
+    opacity: 0.38;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), -110vh, 0) rotate(var(--rotation));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-background {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .floating-decoration:nth-child(n + 22) {
+    display: none;
   }
 }
 
@@ -1635,6 +1701,36 @@ html {
 </style>
 </head>
 <body>
+  <div class="floating-background" aria-hidden="true">
+    <span class="floating-decoration floating-flower" style="--left: 4%; --size: 17px; --duration: 17s; --delay: -8s; --drift: 24px; --rotation: 35deg;">✿</span>
+    <span class="floating-decoration floating-heart" style="--left: 11%; --size: 14px; --duration: 20s; --delay: -2s; --drift: -18px; --rotation: -25deg;">♥</span>
+    <span class="floating-decoration floating-note" style="--left: 18%; --size: 18px; --duration: 16s; --delay: -12s; --drift: 30px; --rotation: 20deg;">♫</span>
+    <span class="floating-decoration floating-star" style="--left: 25%; --size: 16px; --duration: 19s; --delay: -5s; --drift: -26px; --rotation: -40deg;">★</span>
+    <span class="floating-decoration floating-heart" style="--left: 32%; --size: 15px; --duration: 15s; --delay: -10s; --drift: 20px; --rotation: 30deg;">♡</span>
+    <span class="floating-decoration floating-note" style="--left: 39%; --size: 18px; --duration: 21s; --delay: -3s; --drift: -22px; --rotation: -20deg;">♪</span>
+    <span class="floating-decoration floating-flower" style="--left: 46%; --size: 16px; --duration: 18s; --delay: -14s; --drift: 28px; --rotation: 45deg;">✿</span>
+    <span class="floating-decoration floating-heart" style="--left: 53%; --size: 14px; --duration: 16s; --delay: -6s; --drift: -30px; --rotation: -35deg;">♥</span>
+    <span class="floating-decoration floating-note" style="--left: 60%; --size: 19px; --duration: 20s; --delay: -11s; --drift: 18px; --rotation: 25deg;">♫</span>
+    <span class="floating-decoration floating-star" style="--left: 67%; --size: 15px; --duration: 17s; --delay: -4s; --drift: -24px; --rotation: -30deg;">★</span>
+    <span class="floating-decoration floating-heart" style="--left: 74%; --size: 17px; --duration: 22s; --delay: -15s; --drift: 26px; --rotation: 40deg;">♡</span>
+    <span class="floating-decoration floating-note" style="--left: 81%; --size: 16px; --duration: 18s; --delay: -7s; --drift: -20px; --rotation: -45deg;">♪</span>
+    <span class="floating-decoration floating-flower" style="--left: 88%; --size: 18px; --duration: 15s; --delay: -9s; --drift: 22px; --rotation: 20deg;">✿</span>
+    <span class="floating-decoration floating-heart" style="--left: 95%; --size: 14px; --duration: 19s; --delay: -1s; --drift: -28px; --rotation: -25deg;">♥</span>
+    <span class="floating-decoration floating-star" style="--left: 7%; --size: 15px; --duration: 19s; --delay: -13s; --drift: -22px; --rotation: -30deg;">★</span>
+    <span class="floating-decoration floating-note" style="--left: 14%; --size: 17px; --duration: 22s; --delay: -7s; --drift: 26px; --rotation: 35deg;">♪</span>
+    <span class="floating-decoration floating-heart" style="--left: 21%; --size: 16px; --duration: 18s; --delay: -4s; --drift: -16px; --rotation: 25deg;">♥</span>
+    <span class="floating-decoration floating-flower" style="--left: 28%; --size: 18px; --duration: 16s; --delay: -9s; --drift: 24px; --rotation: -40deg;">✿</span>
+    <span class="floating-decoration floating-note" style="--left: 35%; --size: 14px; --duration: 20s; --delay: -15s; --drift: -28px; --rotation: -20deg;">♫</span>
+    <span class="floating-decoration floating-heart" style="--left: 42%; --size: 18px; --duration: 17s; --delay: -6s; --drift: 20px; --rotation: -35deg;">♡</span>
+    <span class="floating-decoration floating-star" style="--left: 49%; --size: 15px; --duration: 21s; --delay: -11s; --drift: -24px; --rotation: 30deg;">★</span>
+    <span class="floating-decoration floating-note" style="--left: 56%; --size: 18px; --duration: 15s; --delay: -2s; --drift: 22px; --rotation: 45deg;">♫</span>
+    <span class="floating-decoration floating-heart" style="--left: 63%; --size: 14px; --duration: 23s; --delay: -18s; --drift: -30px; --rotation: 20deg;">♥</span>
+    <span class="floating-decoration floating-flower" style="--left: 70%; --size: 17px; --duration: 18s; --delay: -5s; --drift: 18px; --rotation: 40deg;">✿</span>
+    <span class="floating-decoration floating-note" style="--left: 77%; --size: 15px; --duration: 19s; --delay: -12s; --drift: -20px; --rotation: -25deg;">♪</span>
+    <span class="floating-decoration floating-heart" style="--left: 84%; --size: 17px; --duration: 16s; --delay: -8s; --drift: 28px; --rotation: 30deg;">♡</span>
+    <span class="floating-decoration floating-note" style="--left: 91%; --size: 16px; --duration: 21s; --delay: -3s; --drift: -26px; --rotation: -45deg;">♫</span>
+    <span class="floating-decoration floating-star" style="--left: 98%; --size: 16px; --duration: 18s; --delay: -10s; --drift: -24px; --rotation: 35deg;">★</span>
+  </div>
   <a href="#mainContent" class="skip-link">
   Skip to main content
 </a>
