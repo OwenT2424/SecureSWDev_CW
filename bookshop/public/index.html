@@ -3,29 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bookshop | Online Bookstore</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E">
+  <title>Miku Shop | Digital Music &amp; Book Store</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌸%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@400;700&amp;family=Merriweather:wght@400;700&amp;display=swap" rel="stylesheet">
   <style>
     :root {
-  --bg: #f8f6f1;
+  --bg: #edfafa;
   --surface: #ffffff;
   --card: #ffffff;
-  --accent: #172b3a;
-  --accent-hover: #29465b;
-  --text: #172b3a;
-  --muted: #475569;
-  --danger: #dc2626;
-  --success: #15803d;
-  --gold: #b58a50;
-  --border: #e5e1d8;
-  --shadow: 0 8px 30px rgba(23, 43, 58, 0.08);
+  --accent: #39c5bb;
+  --accent-hover: #2aa89f;
+  --text: #183b3a;
+  --muted: #587777;
+  --danger: #e84a8a;
+  --success: #238a82;
+  --gold: #ff9ec4;
+  --border: #bfe5e2;
+  --shadow: 0 8px 30px rgba(37, 175, 164, 0.12);
 }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
     header {
       background: var(--surface);
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid var(--border);
       padding: 1rem 2rem;
       display: flex;
       flex-wrap: wrap;
@@ -36,8 +39,8 @@
     .brand { font-size: 1.35rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; }
     .search-bar { display: flex; gap: 0.5rem; flex: 1; max-width: 480px; }
     input, textarea, select {
-      background: #0f172a;
-      border: 1px solid #475569;
+      background: #ffffff;
+      border: 1px solid var(--border);
       color: var(--text);
       padding: 0.55rem 0.85rem;
       border-radius: 6px;
@@ -45,7 +48,7 @@
     }
     button {
       background: var(--accent);
-      color: #0f172a;
+      color: #123b3a;
       border: none;
       padding: 0.55rem 1rem;
       border-radius: 6px;
@@ -54,13 +57,13 @@
       white-space: nowrap;
     }
     button:hover { background: var(--accent-hover); color: #fff; }
-    button.secondary { background: #334155; color: var(--text); }
-    button.secondary:hover { background: #475569; }
+    button.secondary { background: #dff3f1; color: var(--text); }
+    button.secondary:hover { background: #c7ebe7; }
     .nav-actions { display: flex; gap: 0.6rem; align-items: center; }
     .container { max-width: 1180px; margin: 2rem auto; padding: 0 1.5rem; }
     .banner {
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(57, 197, 187, 0.12);
+      border: 1px solid rgba(57, 197, 187, 0.38);
       padding: 0.85rem 1.25rem;
       border-radius: 8px;
       margin-bottom: 1.5rem;
@@ -72,7 +75,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
     .card {
       background: var(--card);
-      border: 1px solid #334155;
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 1.25rem;
       display: flex;
@@ -81,7 +84,7 @@
     }
     .badge {
       display: inline-block;
-      background: #0f172a;
+      background: #dff3f1;
       color: var(--accent);
       font-size: 0.75rem;
       padding: 0.2rem 0.6rem;
@@ -90,8 +93,8 @@
     }
     .card h3 { font-size: 1.1rem; margin-bottom: 0.25rem; }
     .author { color: var(--muted); font-size: 0.88rem; margin-bottom: 0.75rem; }
-    .desc { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 1rem; }
-    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid #334155; }
+    .desc { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--border); }
     .price { font-size: 1.15rem; font-weight: 700; color: var(--success); }
     .card-actions { display: flex; gap: 0.5rem; }
     .modal-backdrop {
@@ -100,14 +103,14 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface); border: 1px solid #475569; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       width: 100%; max-width: 520px; padding: 1.5rem; max-height: 85vh; overflow-y: auto;
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
     .form-group { margin-bottom: 0.85rem; }
     .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
-    .review-item { background: #0f172a; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.6rem; border: 1px solid #334155; }
-    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 2rem; border-top: 1px solid #1e293b; margin-top: 3rem; }
+    .review-item { background: #edfafa; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.6rem; border: 1px solid var(--border); }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 2rem; border-top: 1px solid var(--border); margin-top: 3rem; }
 
   /* Modern Bookshop UI */
 
@@ -146,19 +149,19 @@ input:focus, textarea:focus, select:focus {
 
 button {
   background: var(--accent);
-  color: #ffffff;
+  color: #123b3a;
   border-radius: 8px;
   padding: 0.75rem 1.15rem;
   transition: background 0.2s ease;
 }
 
 button.secondary {
-  background: #f0ede6;
+  background: #dff3f1;
   color: var(--text);
 }
 
 button.secondary:hover {
-  background: #e5e1d8;
+  background: #c7ebe7;
 }
 
 .container {
@@ -168,9 +171,9 @@ button.secondary:hover {
 }
 
 .banner {
-  background: #eef3f0;
-  border: 1px solid #d8e4dc;
-  color: #315846;
+  background: rgba(57, 197, 187, 0.12);
+  border: 1px solid rgba(57, 197, 187, 0.38);
+  color: var(--text);
   border-radius: 10px;
   padding: 1rem 1.5rem;
 }
@@ -193,7 +196,7 @@ button.secondary:hover {
 
 .card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 35px rgba(23, 43, 58, 0.12);
+  box-shadow: 0 14px 35px rgba(35, 138, 130, 0.18);
 }
 
 .card h3 {
@@ -203,8 +206,8 @@ button.secondary:hover {
 }
 
 .badge {
-  background: #f3eadb;
-  color: #765528;
+  background: #ffe1ef;
+  color: #c43d72;
   padding: 0.35rem 0.8rem;
 }
 
@@ -213,7 +216,7 @@ button.secondary:hover {
 }
 
 .desc {
-  color: #526474;
+  color: var(--muted);
   line-height: 1.7;
 }
 
@@ -234,13 +237,13 @@ button.secondary:hover {
 }
 
 .review-item {
-  background: #f8f6f1;
+  background: #edfafa;
   border: 1px solid var(--border);
 }
 
 footer {
   background: var(--accent);
-  color: #e2e8f0;
+  color: #183b3a;
   border-top: none;
   padding: 2rem;
 }
@@ -282,7 +285,7 @@ footer {
   justify-content: space-between;
   gap: 2rem;
   background: linear-gradient(
-    135deg, #172b3a, #29465b
+    135deg, #183b3a, #39c5bb
   );
   color: #ffffff;
   padding: 3.5rem;
@@ -298,7 +301,7 @@ footer {
 }
 
 .hero-eyebrow {
-  color: #d5b581;
+  color: #ff9ec4;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 3px;
@@ -314,7 +317,7 @@ footer {
 }
 
 .hero-description {
-  color: #d5dfe7;
+  color: #dff8f5;
   font-size: 1rem;
   line-height: 1.8;
   max-width: 480px;
@@ -323,8 +326,8 @@ footer {
 
 .hero-button {
   display: inline-block;
-  background: #d5b581;
-  color: #172b3a;
+  background: #ff9ec4;
+  color: #183b3a;
   padding: 0.85rem 1.5rem;
   border-radius: 8px;
   text-decoration: none;
@@ -332,11 +335,11 @@ footer {
 }
 
 .hero-button:hover {
-  background: #ead2ad;
+  background: #ffc8df;
 }
 
 .hero-button:focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid #ff9ec4;
   outline-offset: 4px;
 }
 
@@ -344,36 +347,16 @@ footer {
   position: relative;
   flex: 0 0 240px;
   height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.decorative-book {
-  position: absolute;
-  width: 90px;
-  height: 150px;
-  border-radius: 5px 9px 9px 5px;
-  border-left: 7px solid rgba(0, 0, 0, 0.2);
-  box-shadow: 8px 12px 20px rgba(0, 0, 0, 0.2);
-}
-
-.book-one {
-  background: #b58a50;
-  left: 20px;
-  top: 20px;
-  transform: rotate(-15deg);
-}
-
-.book-two {
-  background: #eee3cc;
-  left: 85px;
-  top: 5px;
-  transform: rotate(10deg);
-}
-
-.book-three {
-  background: #78968e;
-  left: 135px;
-  top: 55px;
-  transform: rotate(22deg);
+.hero-miku {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(8px 12px 20px rgba(0, 0, 0, 0.2));
 }
 
 .collection-heading {
@@ -423,7 +406,7 @@ html {
 
 .book-cover-area {
   min-height: 230px;
-  background: #f1ede4;
+  background: #dff3f1;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -439,7 +422,7 @@ html {
   height: 185px;
   border-radius: 3px 8px 8px 3px;
   border-left: 9px solid rgba(0, 0, 0, 0.2);
-  box-shadow: 10px 12px 20px rgba(23, 43, 58, 0.2);
+  box-shadow: 10px 12px 20px rgba(35, 138, 130, 0.2);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -475,27 +458,32 @@ html {
 }
 
 .cover-0 {
-  background: #503e60;
+  background: #39c5bb;
 }
 
 .cover-1 {
-  background: #203b42;
+  background: #183b3a;
 }
 
 .cover-2 {
-  background: #986348;
+  background: #ff9ec4;
 }
 
 .cover-3 {
-  background: #31466a;
+  background: #238a82;
 }
 
 .cover-4 {
-  background: #526b59;
+  background: #e84a8a;
 }
 
 .cover-5 {
-  background: #897044;
+  background: #7fded6;
+  color: #183b3a;
+}
+
+.cover-5 .cover-decoration {
+  color: rgba(24, 59, 58, 0.75);
 }
 
 .card:hover .book-cover {
@@ -730,14 +718,14 @@ button:focus-visible {
 }
 
 .remove-button {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: #ffe1ef;
+  color: #c43d72;
   font-size: 0.8rem;
 }
 
 .remove-button:hover {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger);
+  color: #ffffff;
 }
 
 .basket-summary {
@@ -780,7 +768,7 @@ button:focus-visible {
   top: -100px;
   left: 1rem;
   z-index: 1000;
-  background: #172b3a;
+  background: #183b3a;
   color: #ffffff;
   padding: 0.85rem 1.25rem;
   border-radius: 6px;
@@ -797,7 +785,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #b58a50;
+  outline: 3px solid var(--gold);
   outline-offset: 4px;
 }
 
@@ -912,25 +900,729 @@ main {
     margin: 1rem auto;
   }
 }
+
+/* Retro kawaii storefront */
+:root {
+  --bg: #fff3f9;
+  --surface: #fffafd;
+  --card: #ffffff;
+  --accent: #d65b9b;
+  --accent-hover: #b94182;
+  --text: #50395e;
+  --muted: #806d8b;
+  --danger: #bd4d70;
+  --success: #438778;
+  --gold: #f3bb55;
+  --border: #d4a3cc;
+  --shadow: 4px 4px 0 rgba(151, 99, 153, 0.2);
+}
+
+body {
+  color: var(--text);
+  font-family: "Trebuchet MS", Verdana, sans-serif;
+  background-color: #fff8fc;
+  background-image:
+    radial-gradient(circle, rgba(231, 173, 210, 0.55) 1.5px, transparent 2px),
+    linear-gradient(135deg, #fff8fc, #f2faff);
+  background-size: 24px 24px, 100% 100%;
+}
+
+header {
+  width: calc(100% - 32px);
+  max-width: 1320px;
+  margin: 18px auto 0;
+  padding: 1rem 2rem;
+  background: #fffafd;
+  border: 3px double var(--border);
+  border-bottom-style: dashed;
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow);
+}
+
+header::before {
+  content: "♡  MIKU's super cool shop!  ♡";
+  display: block;
+  flex: 0 0 100%;
+  padding: 0.35rem 0.7rem;
+  color: #76517f;
+  text-align: center;
+  font: 700 0.72rem/1.4 "Courier New", monospace;
+  letter-spacing: 0.08em;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffe5f1 0 12px,
+    #fffafd 12px 24px
+  );
+  border: 1px dotted var(--border);
+}
+
+.brand {
+  color: var(--accent);
+  font-family: "Trebuchet MS", Verdana, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 1px 2px 0 #ffe0ef;
+}
+
+.brand::before {
+  content: "✿";
+  margin-right: 0.35rem;
+  color: #f0a4ca;
+}
+
+input,
+textarea,
+select {
+  color: var(--text);
+  background: #fffefe;
+  border: 2px solid #dfb9da;
+  border-radius: 9px;
+  box-shadow: inset 0 1px 3px rgba(111, 73, 118, 0.08);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid #efb6d6;
+  outline-offset: 2px;
+}
+
+button,
+.hero-button {
+  font-family: "Merriweather", serif;
+  color: #673d65;
+  background: linear-gradient(180deg, #fff7fc, #ffd8ec);
+  border: 1px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px #d796c2, 2px 3px 0 rgba(151, 99, 153, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+button:hover,
+.hero-button:hover {
+  color: #60375d;
+  background: linear-gradient(180deg, #fffafd, #ffc4e1);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px #c97fb0, 3px 4px 0 rgba(151, 99, 153, 0.2);
+}
+
+button.secondary {
+  color: #59446b;
+  background: linear-gradient(180deg, #fff, #e6f4ff);
+}
+
+button.secondary:hover {
+  color: #513764;
+  background: linear-gradient(180deg, #fff, #d5ecff);
+}
+
+button:active,
+.hero-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 1px #c97fb0, 1px 1px 0 rgba(151, 99, 153, 0.2);
+}
+
+main.container {
+  width: calc(100% - 32px);
+  max-width: 1320px;
+  margin: 0 auto 2rem;
+  padding: 2rem;
+  background: rgba(255, 251, 254, 0.96);
+  border: 3px double var(--border);
+  border-top: 0;
+  box-shadow: var(--shadow);
+}
+
+.hero {
+  position: relative;
+  padding: 4rem 3.5rem 3.5rem;
+  color: var(--text);
+  background-color: #ffe4f2;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.72) 1.5px, transparent 2px);
+  background-size: 18px 18px;
+  border: 0 solid transparent;
+  border-width: 30px 0;
+  border-image-source: url("whitelace.png");
+  border-image-slice: 26;
+  border-image-width: 30px 0;
+  border-image-repeat: round;
+  border-radius: 0;
+  box-shadow: none;
+  margin-inline: -2rem;
+  width: calc(100% + 4rem);
+}
+
+.hero,
+.hero * {
+  font-family: "DynaPuff", sans-serif;
+}
+
+.hero-eyebrow {
+  color: #b14986;
+}
+
+.hero h1 {
+  font-family: "DynaPuff", sans-serif;
+  color: #9e4c85;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+.hero-description {
+  color: #665574;
+}
+
+.hero-button {
+  font-family: "Merriweather", serif;
+  padding: 0.85rem 1.5rem;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.music-player {
+  margin: 0 0 2rem;
+  padding: 1rem 1.25rem;
+  background: #fff5fa;
+  border: 2px dotted #dba6ce;
+  box-shadow: 3px 3px 0 rgba(151, 99, 153, 0.13);
+}
+
+.music-now-playing {
+  margin-bottom: 0.25rem;
+  color: #a86e9b;
+  font: 700 0.75rem "Merriweather", serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.music-track-title {
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  color: #9e4c85;
+  font: 700 1.15rem "Merriweather", serif;
+  white-space: nowrap;
+}
+
+.music-track-title span {
+  display: inline-block;
+  font: inherit;
+  padding-left: 100%;
+  animation: music-title-scroll 16s linear infinite;
+}
+
+@keyframes music-title-scroll {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-track-title {
+    overflow: visible;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .music-track-title span {
+    display: inline;
+    padding-left: 0;
+    animation: none;
+  }
+}
+
+.music-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.music-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.music-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 4px;
+  background: #fff5fa;
+}
+
+.music-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.music-icon {
+  display: block;
+  flex: none;
+}
+
+.music-icon--bar {
+  width: 3px;
+  height: 18px;
+  background: #9e4c85;
+}
+
+.music-icon--triangle {
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+}
+
+.music-icon--left {
+  border-right: 9px solid #9e4c85;
+}
+
+.music-icon--right {
+  border-left: 9px solid #9e4c85;
+}
+
+.music-control--rewind .music-icon--bar {
+  margin-right: 2px;
+}
+
+.music-control--fast-forward .music-icon--bar {
+  margin-left: 2px;
+}
+
+.music-icon--play {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 15px solid #9e4c85;
+}
+
+.music-control--play.is-playing .music-icon--play {
+  width: 14px;
+  height: 18px;
+  margin-left: 0;
+  border: 0;
+  background: linear-gradient(
+    to right,
+    #9e4c85 0 4px,
+    transparent 4px 10px,
+    #9e4c85 10px 14px
+  );
+}
+
+.music-progress {
+  --music-progress: 0%;
+  appearance: none;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.music-progress::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 1px solid #d796c2;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #e88bb2 0 var(--music-progress),
+    #fff var(--music-progress) 100%
+  );
+}
+
+.music-progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d779a8;
+  box-shadow: 0 0 0 1px #d796c2;
+}
+
+.music-progress::-moz-range-track {
+  height: 10px;
+  border: 1px solid #d796c2;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.music-progress::-moz-range-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: #e88bb2;
+}
+
+.music-progress::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d779a8;
+  box-shadow: 0 0 0 1px #d796c2;
+}
+
+.music-time {
+  min-width: 5.5rem;
+  color: #665574;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.music-status {
+  margin-top: 0.5rem;
+  color: #a64c89;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.hero-art {
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.8), transparent 70%);
+}
+
+.hero-miku {
+  filter: drop-shadow(5px 7px 8px rgba(119, 68, 119, 0.22));
+}
+
+.collection-heading {
+  padding: 1rem 0;
+  text-align: center;
+  border-top: 2px dotted #e2b2d8;
+  border-bottom: 2px dotted #e2b2d8;
+  background: linear-gradient(90deg, transparent, rgba(255, 230, 243, 0.6), transparent);
+}
+
+.collection-heading h2 {
+  color: #b34e8b;
+}
+
+.collection-heading p {
+  color: var(--muted);
+}
+
+.banner {
+  color: var(--text);
+  background: #fff5fa;
+  border: 2px dotted #dba6ce;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 rgba(151, 99, 153, 0.13);
+}
+
+#searchBanner {
+  color: #994e84 !important;
+}
+
+.catalogue-toolbar {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 1px, transparent 1.5px) 0 0 / 14px 14px,
+    #f5faff;
+  border: 2px dotted #bdacd8;
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 rgba(151, 99, 153, 0.13);
+}
+
+.catalogue-toolbar::before {
+  content: "♡  FIND YOUR NEXT FAVOURITE  ♡";
+  flex: 0 0 100%;
+  color: #9b5b91;
+  text-align: center;
+  font: 700 0.72rem "Courier New", monospace;
+  letter-spacing: 0.08em;
+}
+
+.filter-group label,
+#resultCount {
+  color: #755282;
+}
+
+.card {
+  position: relative;
+  background: linear-gradient(180deg, #fff, #fffafd);
+  border: 2px solid #deb5d9;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 rgba(151, 99, 153, 0.18);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card::before {
+  content: "✿";
+  position: absolute;
+  top: 0.65rem;
+  right: 0.8rem;
+  color: #e89bc5;
+  pointer-events: none;
+}
+
+.card:hover {
+  transform: translateY(-3px) rotate(-0.25deg);
+  box-shadow: 5px 7px 0 rgba(151, 99, 153, 0.2);
+}
+
+.card h3 {
+  color: #9e4c85;
+}
+
+.badge {
+  color: #a43e7a;
+  background: #ffe5f2;
+  border: 1px dotted #dda6cc;
+}
+
+.author,
+.desc {
+  color: var(--muted);
+}
+
+.book-cover-area {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.75) 1.5px, transparent 2px) 0 0 / 14px 14px,
+    #fceaf5;
+  border: 1px dotted #d9aed2;
+}
+
+.cover-0 { background: linear-gradient(145deg, #52d1c9, #249f9c); }
+.cover-1 { background: linear-gradient(145deg, #aa8ccc, #735b9b); }
+.cover-2 { background: linear-gradient(145deg, #f8a9cf, #dd6ca5); }
+.cover-3 { background: linear-gradient(145deg, #8ecbe8, #5795be); }
+.cover-4 { background: linear-gradient(145deg, #f3c878, #d99a50); }
+.cover-5 {
+  background: linear-gradient(145deg, #ff8787, #fc5f5f);
+  color: #fff4f4;
+}
+
+.cover-5 .cover-decoration {
+  color: rgba(255, 239, 239, 0.82);
+}
+
+.price {
+  color: #458778;
+}
+
+.price-row {
+  border-top: 1px dotted #d9aed2;
+}
+
+.modal-backdrop {
+  background: rgba(63, 43, 69, 0.62);
+}
+
+.modal {
+  color: var(--text);
+  background: #fffafd;
+  border: 3px double #d7a4ce;
+  border-radius: 16px;
+  box-shadow: 6px 7px 0 rgba(70, 43, 75, 0.2);
+}
+
+.modal-header {
+  padding-bottom: 0.7rem;
+  border-bottom: 2px dotted #e3b4d8;
+}
+
+.modal-header h2,
+.details-info h2 {
+  color: #9e4c85;
+}
+
+.review-item {
+  background: #fff4fa;
+  border: 1px dotted #d9aed2;
+}
+
+.basket-summary {
+  background: #f5faff;
+  border: 1px dotted #bdacd8;
+}
+
+.remove-button {
+  color: #a33d70;
+  background: #ffe5f2;
+}
+
+footer {
+  width: calc(100% - 32px);
+  max-width: 1320px;
+  margin: 0 auto 1.5rem;
+  color: #64476e;
+  background: repeating-linear-gradient(90deg, #ffe8f3 0 18px, #f5faff 18px 36px);
+  border: 3px double var(--border);
+  border-radius: 0 0 18px 18px;
+  box-shadow: var(--shadow);
+}
+
+footer::before {
+  content: "☆  THANKS FOR VISITING  ☆";
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #a64c89;
+  font: 700 0.72rem "Courier New", monospace;
+  letter-spacing: 0.08em;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #e79cc7;
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  header {
+    padding: 1rem;
+  }
+
+  main.container {
+    padding: 1.25rem;
+  }
+
+  .hero {
+    flex-direction: column;
+    padding: 3rem 1.25rem 1.5rem;
+    text-align: center;
+    margin-inline: -1.25rem;
+    width: calc(100% + 2.5rem);
+    border-width: 24px 0;
+    border-image-width: 24px 0;
+  }
+
+  .hero-content {
+    max-width: none;
+  }
+
+  .hero-description {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .hero-art {
+    display: none;
+  }
+
+  .banner {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  header,
+  main.container,
+  footer {
+    width: calc(100% - 16px);
+  }
+
+  header::before {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+  }
+
+  main.container {
+    padding: 1rem;
+  }
+
+  .hero {
+    margin-inline: -1rem;
+    width: calc(100% + 2rem);
+    border-width: 20px 0;
+    border-image-width: 20px 0;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .hero-button,
+  .card {
+    transition: none;
+  }
+
+  .card:hover,
+  button:hover,
+  .hero-button:hover {
+    transform: none;
+  }
+}
+
+/* Heart cursor */
+:root {
+  --heart-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 28S3 20.7 3 12.7C3 8.5 6 5.5 10 5.5c2.4 0 4.7 1.4 6 3.4 1.3-2 3.6-3.4 6-3.4 4 0 7 3 7 7.2C29 20.7 16 28 16 28Z' fill='%23f36cae' stroke='%23ffffff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 8 7, pointer;
+}
+
+body {
+  cursor: var(--heart-cursor);
+}
+
+a[href],
+button:not(:disabled),
+select {
+  cursor: var(--heart-cursor);
+}
+
+input,
+textarea {
+  cursor: text;
+}
+
+body {
+  border: 26px solid transparent;
+  border-image-source: url("whitelace.png");
+  border-image-slice: 26;
+  border-image-width: 26px;
+  border-image-repeat: round;
+  background-clip: padding-box;
+}
+
+html {
+  background-color: #edc3de;
+}
+
+@media (max-width: 480px) {
+  body {
+    border-width: 18px;
+    border-image-slice: 22;
+    border-image-width: 18px;
+  }
+}
 </style>
 </head>
 <body>
   <a href="#mainContent" class="skip-link">
   Skip to main content
 </a>
+  <audio id="backgroundMusic" src="p3.mp3" loop preload="auto" autoplay></audio>
   <header>
-    <div class="brand">📚 Bookshop</div>
+    <div class="brand">MIKU Shop</div>
     <form class="search-bar" onsubmit="handleSearch(event)">
       <input
   type="search"
   id="searchInput"
-  aria-label="Search book catalogue"
-  placeholder="Search books by title, author, or category..."
+  aria-label="Search Miku Shop catalogue"
+  placeholder="Search books by title, artist, or category..."
 />
       <button type="submit">Search</button>
     </form>
     <div class="nav-actions">
-      <button class="secondary" onclick="openBasket()">Basket (<span id="basketCount">0</span>)</button>
+      <button class="secondary" onclick="openBasket()">Miku Basket (<span id="basketCount">0</span>)</button>
       <button class="secondary" onclick="openOrders()">Orders</button>
       <button id="authBtn" onclick="openAuthModal()">Login / Register</button>
     </div>
@@ -939,34 +1631,56 @@ main {
     <section class="hero">
   <div class="hero-content">
     <p class="hero-eyebrow">
-      EXPLORE. LEARN. DISCOVER.
+      MIKUDAYO~. LEARN. DISCOVER.
     </p>
 
-    <h1>Knowledge begins with a book.</h1>
+    <h1>Find your next favorite MIKUbook.</h1>
 
     <p class="hero-description">
-      Discover a curated collection of technology,
-      cybersecurity, software engineering and more.
+      Discover a curated collection of technology, software engineering and more.
     </p>
 
     <a href="#bookGrid" class="hero-button">
-      Explore Collection
+      Explore the MikuStudy Collection
     </a>
   </div>
 
   <div class="hero-art" aria-hidden="true">
-    <div class="decorative-book book-one"></div>
-    <div class="decorative-book book-two"></div>
-    <div class="decorative-book book-three"></div>
+    <img class="hero-miku" src="miku.png" alt="" />
   </div>
 </section>
 
+<section class="music-player" aria-label="Background music player">
+  <p class="music-now-playing">Now Playing</p>
+  <p class="music-track-title"><span>When The Moon's Reaching Out Stars - persona 3</span></p>
+  <div class="music-progress-row">
+    <input id="musicProgress" class="music-progress" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track progress" disabled />
+    <output id="musicTime" class="music-time" for="musicProgress">0:00 / 0:00</output>
+  </div>
+  <div class="music-controls" role="group" aria-label="Music controls">
+    <button id="rewindMusic" class="music-control music-control--rewind" type="button" aria-label="Rewind 10 seconds" disabled>
+      <span class="music-icon music-icon--bar" aria-hidden="true"></span>
+      <span class="music-icon music-icon--triangle music-icon--left" aria-hidden="true"></span>
+      <span class="music-icon music-icon--triangle music-icon--left" aria-hidden="true"></span>
+    </button>
+    <button id="musicPlayPause" class="music-control music-control--play" type="button" aria-label="Start music" aria-pressed="false">
+      <span class="music-icon music-icon--play" aria-hidden="true"></span>
+    </button>
+    <button id="fastForwardMusic" class="music-control music-control--fast-forward" type="button" aria-label="Fast-forward 10 seconds" disabled>
+      <span class="music-icon music-icon--triangle music-icon--right" aria-hidden="true"></span>
+      <span class="music-icon music-icon--triangle music-icon--right" aria-hidden="true"></span>
+      <span class="music-icon music-icon--bar" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div id="musicStatus" class="music-status" aria-live="polite"></div>
+</section>
+
 <div class="collection-heading">
-  <h2>Discover our collection</h2>
-  <p>Find your next great read.</p>
+  <h2>Discover the Miku collection</h2>
+  <p>Find your next great read </p>
 </div>
     <div class="banner">
-      <span id="statusText">Welcome to Bookshop — Enjoy browsing our collection!</span>
+      <span id="statusText">Welcome to Miku Shop Let's start the next set!</span>
 
       <button class="secondary" onclick="loadBooks()">Reset Filter</button>
     </div>
@@ -1003,7 +1717,7 @@ main {
 
   <div class="filter-summary">
     <span id="resultCount"
-          aria-live="polite">0 books found</span>
+          aria-live="polite">0 Miku finds</span>
 
     <button type="button"
             class="secondary"
@@ -1039,7 +1753,7 @@ main {
       <div class="book-cover-area">
         <div id="detailsCover" class="book-cover">
           <span class="cover-edition">
-            BOOKSHOP COLLECTION
+            MIKU SHOP COLLECTION
           </span>
           <span class="cover-decoration">◆</span>
           <span id="detailsNumber"
@@ -1070,7 +1784,7 @@ main {
       </button>
 
       <button id="detailsAdd">
-        Add to Basket
+        Add to Miku Basket
       </button>
     </div>
 
@@ -1080,14 +1794,14 @@ main {
   <div class="modal-backdrop" id="authModal">
     <div class="modal">
       <div class="modal-header">
-        <h2>Account Access</h2>
+        <h2>Miku Fan Account</h2>
         <button class="secondary" onclick="closeModals()">✕</button>
       </div>
       <form onsubmit="handleLogin(event)">
         <h4 style="margin-bottom: 0.5rem;">Login</h4>
         <div class="form-group">
           <label>Email</label>
-          <input type="text" id="loginEmail" placeholder="alice@bookshop.local" required />
+          <input type="text" id="loginEmail" placeholder="miku@miku-shop.local" required />
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -1095,7 +1809,7 @@ main {
         </div>
         <button type="submit">Sign In</button>
       </form>
-      <hr style="border-color: #334155; margin: 1.25rem 0;" />
+      <hr style="border-color: var(--border); margin: 1.25rem 0;" />
       <form onsubmit="handleRegister(event)">
         <h4 style="margin-bottom: 0.5rem;">Create Account</h4>
         <div class="form-group"><label>Full Name</label><input type="text" id="regName" required /></div>
@@ -1111,12 +1825,12 @@ main {
   <div class="modal-backdrop" id="reviewsModal">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="reviewBookTitle">Book Reviews</h2>
+        <h2 id="reviewBookTitle">Miku Reviews</h2>
         <button class="secondary" onclick="closeModals()">✕</button>
       </div>
       <div id="reviewsList" style="margin-bottom: 1rem;"></div>
       <form onsubmit="submitReview(event)">
-        <div class="form-group"><label>Your Name</label><input type="text" id="revAuthor" placeholder="Reader" /></div>
+        <div class="form-group"><label>Your Name</label><input type="text" id="revAuthor" placeholder="Miku Fan" /></div>
         <div class="form-group"><label>Review Comment</label><textarea id="revComment" rows="3" required></textarea></div>
         <button type="submit">Post Review</button>
       </form>
@@ -1127,7 +1841,7 @@ main {
   <div class="modal-backdrop" id="basketModal">
     <div class="modal">
       <div class="modal-header">
-        <h2>Shopping Basket</h2>
+        <h2>Miku Basket</h2>
         <button class="secondary" onclick="closeModals()">✕</button>
       </div>
       <div id="basketItems" style="margin-bottom: 1rem;"></div>
@@ -1151,7 +1865,7 @@ main {
   </div>
 
   <footer>
-    Bookshop — Hey there bookworm!
+    Miku Shop DAYO!
   </footer>
 
   <script>
@@ -1175,7 +1889,7 @@ main {
       } else {
         authBtn.textContent = 'Login / Register';
         authBtn.onclick = openAuthModal;
-        statusText.textContent = 'Welcome to Bookshop — Enjoy browsing our collection!';
+        statusText.textContent = 'Welcome to Miku Shop — Let’s start the next set!';
       }
     }
 
@@ -1215,7 +1929,7 @@ function applyCatalogueFilters() {
   }
 
   document.getElementById('resultCount').textContent =
-    `${filteredBooks.length} books found`;
+    `${filteredBooks.length} Miku finds`;
 
   renderBooks(filteredBooks);
 }
@@ -1321,7 +2035,7 @@ function resetCatalogueFilters() {
 
     async function openReviews(bookId, title) {
       activeBookId = bookId;
-      document.getElementById('reviewBookTitle').textContent = `Reviews: ${title}`;
+      document.getElementById('reviewBookTitle').textContent = `Miku Reviews: ${title}`;
       const res = await fetch(`/api/books/${bookId}/reviews`);
       const reviews = await res.json();
       // VULNERABILITY (A05 Stored XSS): Renders stored review comments with innerHTML
@@ -1341,7 +2055,7 @@ function resetCatalogueFilters() {
         body: JSON.stringify({ author, comment })
       });
       document.getElementById('revComment').value = '';
-      openReviews(activeBookId, document.getElementById('reviewBookTitle').textContent.replace('Reviews: ', ''));
+      openReviews(activeBookId, document.getElementById('reviewBookTitle').textContent.replace('Miku Reviews: ', ''));
     }
 
     function openBookDetails(bookId) {
@@ -1470,7 +2184,7 @@ function openBasket() {
     const empty = document.createElement('p');
 
     empty.className = 'empty-basket';
-    empty.textContent = 'Your shopping basket is empty.';
+    empty.textContent = 'Your Miku basket is empty. Time to add a new favorite!';
 
     container.appendChild(empty);
   } else {
@@ -1578,7 +2292,7 @@ function openBasket() {
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'secondary';
-    clear.textContent = 'Clear Basket';
+    clear.textContent = 'Clear Miku Basket';
     clear.onclick = clearBasket;
 
     container.appendChild(clear);
@@ -1590,7 +2304,7 @@ function openBasket() {
 
 
     async function checkout() {
-      if (!basket.length) return alert('Basket is empty');
+      if (!basket.length) return alert('Your Miku basket is empty');
       const user = JSON.parse(localStorage.getItem('user') || '{"id": 2}');
       const total = basket.reduce((sum, i) => sum + Number(i.price), 0);
       const items = basket.map(i => i.title).join(', ');
@@ -1635,6 +2349,134 @@ document.querySelectorAll('.modal-backdrop')
       }
     });
   });
+
+const backgroundMusic = document.getElementById('backgroundMusic');
+const musicPlayPause = document.getElementById('musicPlayPause');
+const rewindMusic = document.getElementById('rewindMusic');
+const fastForwardMusic = document.getElementById('fastForwardMusic');
+const musicProgress = document.getElementById('musicProgress');
+const musicTime = document.getElementById('musicTime');
+const musicStatus = document.getElementById('musicStatus');
+backgroundMusic.volume = 0.6;
+
+function formatMusicTime(seconds) {
+  const totalSeconds = Math.floor(Number.isFinite(seconds) ? Math.max(seconds, 0) : 0);
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+function updateMusicProgress() {
+  const duration = Number.isFinite(backgroundMusic.duration) ? backgroundMusic.duration : 0;
+  const currentTime = Number.isFinite(backgroundMusic.currentTime) ? backgroundMusic.currentTime : 0;
+  const hasDuration = duration > 0;
+
+  musicProgress.max = String(duration);
+  musicProgress.value = String(Math.min(currentTime, duration));
+  musicProgress.style.setProperty(
+    '--music-progress',
+    `${duration > 0 ? (currentTime / duration) * 100 : 0}%`
+  );
+  musicProgress.disabled = !hasDuration;
+  rewindMusic.disabled = !hasDuration;
+  fastForwardMusic.disabled = !hasDuration;
+  musicTime.textContent = `${formatMusicTime(currentTime)} / ${formatMusicTime(duration)}`;
+}
+
+function updateMusicPlayPause() {
+  const isPlaying = !backgroundMusic.paused;
+  musicPlayPause.classList.toggle('is-playing', isPlaying);
+  musicPlayPause.setAttribute('aria-label', isPlaying ? 'Pause music' : 'Start music');
+  musicPlayPause.setAttribute('aria-pressed', String(isPlaying));
+}
+
+function seekMusic(offset) {
+  if (!Number.isFinite(backgroundMusic.duration)) {
+    return;
+  }
+
+  const currentTime = Number.isFinite(backgroundMusic.currentTime) ? backgroundMusic.currentTime : 0;
+  backgroundMusic.currentTime = Math.min(
+    backgroundMusic.duration,
+    Math.max(0, currentTime + offset)
+  );
+}
+
+function reportMusicPlaybackError(error) {
+  console.error('Background music could not be played.', error);
+  musicPlayPause.setAttribute('aria-label', 'Music unavailable');
+  musicPlayPause.disabled = true;
+  musicStatus.textContent = "Unable to play When The Moon's Reaching Out Stars - persona 3.";
+}
+
+function stopAutoplayRetries() {
+  document.removeEventListener('pointerdown', retryAutoplayAfterInteraction);
+  document.removeEventListener('keydown', retryAutoplayAfterInteraction);
+}
+
+function retryAutoplayAfterInteraction(event) {
+  if (event.target instanceof Element && event.target.closest('.music-player')) {
+    return;
+  }
+
+  startBackgroundMusic();
+}
+
+function startBackgroundMusic() {
+  backgroundMusic.play().then(() => {
+    musicStatus.textContent = '';
+    updateMusicPlayPause();
+    stopAutoplayRetries();
+  }).catch(error => {
+    if (error.name === 'NotAllowedError') {
+      musicStatus.textContent = 'Interact with the page to start music.';
+      document.addEventListener('pointerdown', retryAutoplayAfterInteraction);
+      document.addEventListener('keydown', retryAutoplayAfterInteraction);
+      updateMusicPlayPause();
+      return;
+    }
+    reportMusicPlaybackError(error);
+  });
+}
+
+musicPlayPause.addEventListener('click', async () => {
+  if (backgroundMusic.paused) {
+    try {
+      await backgroundMusic.play();
+    } catch (error) {
+      if (error.name === 'NotAllowedError') {
+        updateMusicPlayPause();
+        return;
+      }
+      reportMusicPlaybackError(error);
+      return;
+    }
+    musicStatus.textContent = '';
+    stopAutoplayRetries();
+  } else {
+    backgroundMusic.pause();
+  }
+
+  updateMusicPlayPause();
+});
+
+rewindMusic.addEventListener('click', () => seekMusic(-10));
+fastForwardMusic.addEventListener('click', () => seekMusic(10));
+musicProgress.addEventListener('input', () => {
+  if (Number.isFinite(backgroundMusic.duration)) {
+    backgroundMusic.currentTime = Number(musicProgress.value);
+    updateMusicProgress();
+  }
+});
+
+backgroundMusic.addEventListener('loadedmetadata', updateMusicProgress);
+backgroundMusic.addEventListener('durationchange', updateMusicProgress);
+backgroundMusic.addEventListener('timeupdate', updateMusicProgress);
+backgroundMusic.addEventListener('seeked', updateMusicProgress);
+backgroundMusic.addEventListener('play', updateMusicPlayPause);
+backgroundMusic.addEventListener('pause', updateMusicPlayPause);
+updateMusicProgress();
+updateMusicPlayPause();
+
+startBackgroundMusic();
 
     updateAuthUI();
     loadBooks();
