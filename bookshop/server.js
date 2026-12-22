@@ -1,34 +1,100 @@
+
 const express = require('express');
-const cors = require('cors');
-const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const argon2 = require('argon2');
+const cookieParser = require('cookie-parser');
 const initSqlJs = require('sql.js');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// VULNERABILITY (A04 / A07): Weak hardcoded JWT secret and no token expiration
-const JWT_SECRET = 'bookshop-secret-key-123';
+const JWT_SECRET = process.env.JWT_SECRET;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
-// VULNERABILITY (A02): Overly permissive wildcard CORS and missing security headers
-app.use(cors());
-app.use(express.json());
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET must be set and contain at least 32 characters.');
+}
+
+if (!ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
+  throw new Error('Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
+}
+
+app.use(express.json({ limit: '20kb' }));
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 let db;
 
-function md5(text) {
-  return crypto.createHash('md5').update(text).digest('hex');
+function queryAll(sql, params = []) {
+  const statement = db.prepare(sql);
+  try {
+    statement.bind(params);
+    const rows = [];
+    while (statement.step()) rows.push(statement.getAsObject());
+    return rows;
+  } finally {
+    statement.free();
+  }
 }
 
-function queryAll(sql) {
-  const result = db.exec(sql);
-  if (!result.length) return [];
-  const { columns, values } = result[0];
-  return values.map((row) =>
-    Object.fromEntries(columns.map((col, idx) => [col, row[idx]]))
-  );
+function runQuery(sql, params = []) {
+  db.run(sql, params);
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    address: user.address || ''
+  };
+}
+
+function createAuthCookie(token, res) {
+  res.cookie('bookshop_session', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 15 * 60 * 1000
+  });
+}
+
+function authenticate(req, res, next) {
+  const token =
+    req.cookies?.bookshop_session ||
+    (req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.slice(7)
+      : null);
+
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  try {
+    req.user = jwt.verify(token, JWT_SECRET, {
+      algorithms: ['HS256']
+    });
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired session' });
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Administrator access required' });
+  }
+  next();
+}
+
+function validPassword(password) {
+  return typeof password === 'string' &&
+    password.length >= 12 &&
+    password.length <= 128;
 }
 
 async function initDatabase() {
@@ -38,11 +104,11 @@ async function initDatabase() {
   db.run(`
     CREATE TABLE users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT,
-      email TEXT UNIQUE,
-      password TEXT,
-      role TEXT DEFAULT 'customer',
-      address TEXT
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'customer',
+      address TEXT DEFAULT ''
     );
 
     CREATE TABLE books (
@@ -73,160 +139,225 @@ async function initDatabase() {
     );
   `);
 
-  // Seed users (VULNERABILITY A04: Passwords hashed with weak MD5)
-  db.run(
-    `INSERT INTO users (name, email, password, role, address) VALUES
-      ('Admin Librarian', 'admin@bookshop.local', '${md5('admin123')}', 'admin', '1 Server Room, London'),
-      ('Alice Reader', 'alice@bookshop.local', '${md5('password123')}', 'customer', '221B Baker Street, London'),
-      ('Bob Buyer', 'bob@bookshop.local', '${md5('qwerty')}', 'customer', '42 Tech Park, Manchester')`
+  // Create the administrator using credentials supplied outside the source code.
+  const adminHash = await argon2.hash(ADMIN_PASSWORD, {
+    type: argon2.argon2id
+  });
+
+  runQuery(
+    `INSERT INTO users (name, email, password, role, address)
+     VALUES (?, ?, ?, 'admin', '')`,
+    ['Administrator', ADMIN_EMAIL.toLowerCase().trim(), adminHash]
   );
 
-  // Seed books
+  // Public catalogue data only. No default user passwords are seeded.
   db.run(`
     INSERT INTO books (title, author, category, price, stock, description) VALUES
       ('The Web Application Hacker''s Handbook', 'Dafydd Stuttard', 'Cybersecurity', 39.99, 14, 'Comprehensive guide to discovering and exploiting security flaws in modern web apps.'),
-      ('Designing Data-Intensive Applications', 'Martin Kleppmann', 'Software Engineering', 44.50, 9, 'Deep dive into the principles behind reliable, scalable, and maintainable data systems.'),
-      ('Threat Modeling: Designing for Security', 'Adam Shostack', 'Cybersecurity', 34.00, 12, 'Practical frameworks including STRIDE and attack trees for system architects.'),
-      ('Clean Code', 'Robert C. Martin', 'Programming', 29.99, 20, 'A handbook of agile software craftsmanship and maintainable code practices.'),
-      ('The Phoenix Project', 'Gene Kim', 'DevOps', 24.99, 18, 'A novel about IT, DevOps, and helping your business win.'),
-      ('Neuromancer', 'William Gibson', 'Sci-Fi', 14.99, 25, 'Classic cyberpunk novel that coined cyberspace and inspired modern security culture.')
+      ('Designing Data-Intensive Applications', 'Martin Kleppmann', 'Software Engineering', 44.50, 9, 'Deep dive into reliable, scalable, and maintainable data systems.'),
+      ('Threat Modeling: Designing for Security', 'Adam Shostack', 'Cybersecurity', 34.00, 12, 'Practical frameworks including STRIDE and attack trees.'),
+      ('Clean Code', 'Robert C. Martin', 'Programming', 29.99, 20, 'A handbook of agile software craftsmanship.'),
+      ('The Phoenix Project', 'Gene Kim', 'DevOps', 24.99, 18, 'A novel about IT and DevOps.'),
+      ('Neuromancer', 'William Gibson', 'Sci-Fi', 14.99, 25, 'Classic cyberpunk novel.')
   `);
 
-  // Seed reviews
   db.run(`
     INSERT INTO reviews (book_id, author, rating, comment) VALUES
       (1, 'Alice Reader', 5, 'Essential reading before starting any web penetration test!'),
       (3, 'Bob Buyer', 5, 'Great breakdown of STRIDE methodology for threat modelling.')
   `);
-
-  // Seed sensitive orders
-  db.run(`
-    INSERT INTO orders (user_id, items, total, shipping_address, status) VALUES
-      (1, 'Threat Modeling: Designing for Security (x1)', 34.00, '1 Server Room, London', 'Delivered'),
-      (2, 'The Web Application Hacker''s Handbook (x1)', 39.99, '221B Baker Street, London', 'Dispatched'),
-      (3, 'Clean Code (x2)', 59.98, '42 Tech Park, Manchester', 'Processing')
-  `);
 }
 
-// --- API ENDPOINTS ---
-
-// 1. Get all books
+// Public catalogue
 app.get('/api/books', (req, res) => {
-  const books = queryAll('SELECT * FROM books');
-  res.json(books);
+  res.json(queryAll('SELECT * FROM books'));
 });
 
-// 2. Search books
-// VULNERABILITY (A05 Injection): Unsanitized string concatenation allows SQL Injection
-app.get('/api/books/search', (req, res, next) => {
-  try {
-    const q = req.query.q || '';
-    const sql = `SELECT * FROM books WHERE title LIKE '%${q}%' OR author LIKE '%${q}%' OR category LIKE '%${q}%'`;
-    const results = queryAll(sql);
-    res.json({ query: q, results });
-  } catch (err) {
-    next(err);
-  }
+app.get('/api/books/search', (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const results = queryAll(
+    `SELECT * FROM books
+     WHERE title LIKE ? OR author LIKE ? OR category LIKE ?`,
+    [`%${q}%`, `%${q}%`, `%${q}%`]
+  );
+  res.json({ query: q, results });
 });
 
-// 3. Get & Post book reviews
 app.get('/api/books/:id/reviews', (req, res) => {
-  const reviews = queryAll(`SELECT * FROM reviews WHERE book_id = ${Number(req.params.id)}`);
-  res.json(reviews);
+  const bookId = Number(req.params.id);
+  if (!Number.isInteger(bookId) || bookId < 1) {
+    return res.status(400).json({ error: 'Invalid book ID' });
+  }
+
+  res.json(queryAll(
+    'SELECT id, book_id, author, rating, comment FROM reviews WHERE book_id = ?',
+    [bookId]
+  ));
 });
 
-// VULNERABILITY (A05 Stored XSS): Stores raw HTML/JS payloads without sanitization
-app.post('/api/books/:id/reviews', (req, res, next) => {
+app.post('/api/books/:id/reviews', (req, res) => {
+  const bookId = Number(req.params.id);
+  const { author = 'Anonymous', rating = 5, comment = '' } = req.body || {};
+
+  if (!Number.isInteger(bookId) || bookId < 1 ||
+      typeof author !== 'string' || typeof comment !== 'string') {
+    return res.status(400).json({ error: 'Invalid review data' });
+  }
+
+  runQuery(
+    'INSERT INTO reviews (book_id, author, rating, comment) VALUES (?, ?, ?, ?)',
+    [bookId, author, Number(rating), comment]
+  );
+
+  res.status(201).json({ message: 'Review added' });
+});
+
+// Login: verify Argon2 hash and issue a short-lived JWT cookie.
+app.post('/api/login', async (req, res) => {
+  const { email = '', password = '' } = req.body || {};
+
+  if (typeof email !== 'string' || typeof password !== 'string' ||
+      !email.trim() || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+
+  const users = queryAll(
+    'SELECT id, name, email, role, address, password FROM users WHERE email = ?',
+    [email.toLowerCase().trim()]
+  );
+
+  if (!users.length || !(await argon2.verify(users[0].password, password))) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+
+  const user = users[0];
+  const token = jwt.sign(
+    { id: user.id, email: user.email, role: user.role },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: '15m' }
+  );
+
+  createAuthCookie(token, res);
+  res.json({ user: publicUser(user) });
+});
+
+// Get the currently authenticated user.
+app.get('/api/me', authenticate, (req, res) => {
+  const users = queryAll(
+    'SELECT id, name, email, role, address FROM users WHERE id = ?',
+    [req.user.id]
+  );
+
+  if (!users.length) return res.status(401).json({ error: 'User not found' });
+  res.json({ user: publicUser(users[0]) });
+});
+
+// Logout by clearing the HttpOnly cookie.
+app.post('/api/logout', (req, res) => {
+  res.clearCookie('bookshop_session', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/'
+  });
+  res.json({ message: 'Logged out' });
+});
+
+// Public registration always creates a customer.
+app.post('/api/register', async (req, res) => {
+  const { name, email, password, address = '' } = req.body || {};
+
+  if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
+      typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof address !== 'string' || address.length > 250 ||
+      !validPassword(password)) {
+    return res.status(400).json({
+      error: 'Provide a valid name, email, address and password (12–128 characters)'
+    });
+  }
+
   try {
-    const bookId = Number(req.params.id);
-    const { author = 'Anonymous', rating = 5, comment = '' } = req.body;
-    const escapedAuthor = author.replace(/'/g, "''");
-    const escapedComment = comment.replace(/'/g, "''");
-    db.run(
-      `INSERT INTO reviews (book_id, author, rating, comment) VALUES (${bookId}, '${escapedAuthor}', ${Number(rating)}, '${escapedComment}')`
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id
+    });
+
+    runQuery(
+      `INSERT INTO users (name, email, password, role, address)
+       VALUES (?, ?, ?, 'customer', ?)`,
+      [name.trim(), email.toLowerCase().trim(), passwordHash, address.trim()]
     );
-    res.status(201).json({ message: 'Review added' });
-  } catch (err) {
-    next(err);
-  }
-});
 
-// 4. Authentication (Login)
-// VULNERABILITY (A05 SQL Injection & A07 Auth Failures): Bypassable via "' OR 1=1 --"
-app.post('/api/login', (req, res, next) => {
-  try {
-    const { email = '', password = '' } = req.body;
-    const hashed = md5(password);
-    const sql = `SELECT id, name, email, role, address FROM users WHERE email = '${email}' AND password = '${hashed}'`;
-    const users = queryAll(sql);
-
-    if (!users.length) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+    res.status(201).json({
+      message: 'Account registered. You can now sign in.',
+      assignedRole: 'customer'
+    });
+  } catch (error) {
+    if (String(error.message).includes('UNIQUE')) {
+      return res.status(409).json({ error: 'Email is already registered' });
     }
-
-    const user = users[0];
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
-      JWT_SECRET
-    );
-    res.json({ token, user });
-  } catch (err) {
-    next(err);
+    res.status(400).json({ error: 'Registration failed' });
   }
 });
 
-// 5. Registration
-// VULNERABILITY (A01 Broken Access Control / Mass Assignment): Accepts user-supplied "role"
-app.post('/api/register', (req, res, next) => {
-  try {
-    const { name, email, password, role = 'customer', address = '' } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: 'Name, email, and password are required' });
-    }
-    const sql = `INSERT INTO users (name, email, password, role, address) VALUES ('${name.replace(/'/g, "''")}', '${email.replace(/'/g, "''")}', '${md5(password)}', '${role.replace(/'/g, "''")}', '${address.replace(/'/g, "''")}')`;
-    db.run(sql);
-    res.status(201).json({ message: 'User registered', assignedRole: role });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// 6. Unauthenticated Sensitive API Endpoints
-// VULNERABILITY (A01 Broken Access Control): Exposes all user records & MD5 hashes without auth
-app.get('/api/users', (req, res) => {
-  const users = queryAll('SELECT id, name, email, role, password, address FROM users');
+// User directory: administrator only. Never return password hashes or addresses.
+app.get('/api/users', authenticate, requireAdmin, (req, res) => {
+  const users = queryAll(
+    'SELECT id, name, email, role FROM users'
+  );
   res.json(users);
 });
 
-// VULNERABILITY (A01 BOLA / IDOR): Exposes all customer orders & addresses without auth
-app.get('/api/orders', (req, res) => {
-  const orders = queryAll('SELECT * FROM orders');
+// Orders: administrators can see all; customers can see only their own.
+app.get('/api/orders', authenticate, (req, res) => {
+  const orders = req.user.role === 'admin'
+    ? queryAll('SELECT id, user_id, items, total, shipping_address, status FROM orders')
+    : queryAll(
+        `SELECT id, user_id, items, total, shipping_address, status
+         FROM orders WHERE user_id = ?`,
+        [req.user.id]
+      );
+
   res.json(orders);
 });
 
-// 7. Checkout / Create Order
-app.post('/api/orders', (req, res, next) => {
-  try {
-    const { user_id = 2, items, total, shipping_address = 'Unknown Address' } = req.body;
-    db.run(
-      `INSERT INTO orders (user_id, items, total, shipping_address, status) VALUES (${Number(user_id)}, '${String(items).replace(/'/g, "''")}', ${Number(total)}, '${String(shipping_address).replace(/'/g, "''")}', 'Processing')`
-    );
-    res.status(201).json({ message: 'Order placed successfully' });
-  } catch (err) {
-    next(err);
+// Authenticated order creation. The server derives user_id from the verified token.
+app.post('/api/orders', authenticate, (req, res) => {
+  const { items, total, shipping_address = '' } = req.body || {};
+
+  if (typeof items !== 'string' || !items.trim() ||
+      typeof shipping_address !== 'string' || !shipping_address.trim()) {
+    return res.status(400).json({ error: 'Invalid order data' });
   }
+
+  // Owen's order-calculation/stock-validation task should replace client-supplied
+  // items and total with server-side basket and catalogue calculations.
+  runQuery(
+    `INSERT INTO orders (user_id, items, total, shipping_address, status)
+     VALUES (?, ?, ?, ?, 'Processing')`,
+    [req.user.id, items, Number(total), shipping_address.trim()]
+  );
+
+  res.status(201).json({ message: 'Order placed successfully' });
 });
 
-// VULNERABILITY (A02 / A10): Verbose stack trace exposure in error responses
+// Safe error handler: reject malformed JSON without exposing internal details.
 app.use((err, req, res, next) => {
-  res.status(500).json({
-    error: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-  });
-});
+  if (res.headersSent) return next(err);
 
-initDatabase().then(() => {
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Bookshop running on http://127.0.0.1:${PORT}`);
-  });
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+
+  console.error('Request error:', err.message);
+  return res.status(500).json({ error: 'An unexpected server error occurred' });
 });
+initDatabase()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Bookshop running on port ${PORT}`);
+    });
+  })
+  .catch(error => {
+    console.error('Database initialisation failed:', error.message);
+    process.exit(1);
+  });

@@ -1087,7 +1087,7 @@ main {
         <h4 style="margin-bottom: 0.5rem;">Login</h4>
         <div class="form-group">
           <label>Email</label>
-          <input type="text" id="loginEmail" placeholder="alice@bookshop.local" required />
+          <input type="email" id="loginEmail" placeholder="Email" required />
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -1160,24 +1160,36 @@ main {
     let activeBookId = null;
 
     // VULNERABILITY (A07): JWT stored in localStorage (accessible to XSS)
-    function updateAuthUI() {
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
-      const authBtn = document.getElementById('authBtn');
-      const statusText = document.getElementById('statusText');
-      if (user) {
-        authBtn.textContent = `Logout (${user.name})`;
-        authBtn.onclick = () => {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          updateAuthUI();
-        };
-        statusText.innerHTML = `Logged in as <strong>${user.email}</strong> (Role: <code>${user.role}</code>)`;
-      } else {
-        authBtn.textContent = 'Login / Register';
-        authBtn.onclick = openAuthModal;
-        statusText.textContent = 'Welcome to Bookshop — Enjoy browsing our collection!';
-      }
-    }
+
+async function updateAuthUI() {
+  const authBtn = document.getElementById('authBtn');
+  const statusText = document.getElementById('statusText');
+
+  try {
+    const response = await fetch('/api/me');
+    if (!response.ok) throw new Error('Not logged in');
+
+    const data = await response.json();
+    const user = data.user;
+
+    authBtn.textContent = `Logout (${user.name})`;
+    authBtn.onclick = logout;
+
+    statusText.textContent =
+      `Logged in as ${user.email} (Role: ${user.role})`;
+  } catch {
+    authBtn.textContent = 'Login / Register';
+    authBtn.onclick = openAuthModal;
+    statusText.textContent =
+      'Welcome to Bookshop — Enjoy browsing our collection!';
+  }
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  await updateAuthUI();
+}
+
 
     let catalogueBooks = [];
 
@@ -1284,22 +1296,29 @@ function resetCatalogueFilters() {
       applyCatalogueFilters();
     }
 
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value;
-      const password = document.getElementById('loginPassword').value;
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || 'Login failed');
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      updateAuthUI();
-      closeModals();
-    }
+
+async function handleLogin(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    return alert(data.error || 'Login failed');
+  }
+
+  await updateAuthUI();
+  closeModals();
+}
+
 
     async function handleRegister(e) {
       e.preventDefault();
@@ -1605,15 +1624,41 @@ function openBasket() {
       closeModals();
       alert('Order placed!');
     }
+async function openOrders() {
+  const res = await fetch('/api/orders');
 
-    async function openOrders() {
-      const res = await fetch('/api/orders');
-      const orders = await res.json();
-      document.getElementById('ordersList').innerHTML = orders.map(o =>
-        `<div class="review-item"><strong>Order #${o.id} (User ID: ${o.user_id})</strong><br/>Items: ${o.items}<br/>Address: ${o.shipping_address} | Status: ${o.status}</div>`
-      ).join('');
-      document.getElementById('ordersModal').classList.add('open');
-    }
+  if (res.status === 401) {
+    alert('Please log in to view your orders.');
+    openAuthModal();
+    return;
+  }
+
+  const orders = await res.json();
+  const list = document.getElementById('ordersList');
+  list.replaceChildren();
+
+  if (!orders.length) {
+    list.textContent = 'No orders found.';
+  } else {
+    orders.forEach(order => {
+      const item = document.createElement('div');
+      item.className = 'review-item';
+
+      const heading = document.createElement('strong');
+      heading.textContent = `Order #${order.id}`;
+
+      const details = document.createElement('p');
+      details.textContent =
+        `Items: ${order.items} | Address: ${order.shipping_address} | Status: ${order.status}`;
+
+      item.append(heading, details);
+      list.appendChild(item);
+    });
+  }
+
+  document.getElementById('ordersModal').classList.add('open');
+}
+
 
     function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
     function closeModals() {
