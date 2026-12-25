@@ -21,6 +21,38 @@ if (!ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
   throw new Error('Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
 }
 
+// Security headers middleware
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()'
+  );
+  // Content Security Policy
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "script-src-attr 'none'",
+      "style-src 'self'",
+      "style-src-attr 'none'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self'"
+    ].join('; ')
+  );
+  next();
+});
+
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -213,32 +245,52 @@ app.post('/api/books/:id/reviews', (req, res) => {
 });
 
 // Login: verify Argon2 hash and issue a short-lived JWT cookie.
-app.post('/api/login', async (req, res) => {
-  const { email = '', password = '' } = req.body || {};
+app.post('/api/login', async (req, res, next) => {
+  try {
+    const { email = '', password = '' } = req.body || {};
 
-  if (typeof email !== 'string' || typeof password !== 'string' ||
-      !email.trim() || !password) {
-    return res.status(400).json({ error: 'Email and password are required' });
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({
+        error: 'Email and password are required'
+      });
+    }
+
+    const users = queryAll(
+      'SELECT id, name, email, role, address, password FROM users WHERE email = ?',
+      [email.toLowerCase().trim()]
+    );
+
+    if (
+      !users.length ||
+      !(await argon2.verify(users[0].password, password))
+    ) {
+      return res.status(401).json({
+        error: 'Invalid credentials'
+      });
+    }
+
+    const user = users[0];
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '15m' }
+    );
+
+    createAuthCookie(token, res);
+
+    return res.json({
+      user: publicUser(user)
+    });
+
+  } catch (error) {
+    return next(error);
   }
-
-  const users = queryAll(
-    'SELECT id, name, email, role, address, password FROM users WHERE email = ?',
-    [email.toLowerCase().trim()]
-  );
-
-  if (!users.length || !(await argon2.verify(users[0].password, password))) {
-    return res.status(401).json({ error: 'Invalid credentials' });
-  }
-
-  const user = users[0];
-  const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { algorithm: 'HS256', expiresIn: '15m' }
-  );
-
-  createAuthCookie(token, res);
-  res.json({ user: publicUser(user) });
 });
 
 // Get the currently authenticated user.
@@ -264,7 +316,7 @@ app.post('/api/logout', (req, res) => {
 });
 
 // Public registration always creates a customer.
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', async (req, res, next) => {
   const { name, email, password, address = '' } = req.body || {};
 
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
@@ -295,7 +347,7 @@ app.post('/api/register', async (req, res) => {
     if (String(error.message).includes('UNIQUE')) {
       return res.status(409).json({ error: 'Email is already registered' });
     }
-    res.status(400).json({ error: 'Registration failed' });
+    return next(error);
   }
 });
 
@@ -340,16 +392,49 @@ app.post('/api/orders', authenticate, (req, res) => {
   res.status(201).json({ message: 'Order placed successfully' });
 });
 
-// Safe error handler: reject malformed JSON without exposing internal details.
-app.use((err, req, res, next) => {
-  if (res.headersSent) return next(err);
+// Return a consistent JSON response for unknown API endpoints.
+app.use('/api', (req, res) => {
+  return res.status(404).json({
+    error: 'API endpoint not found'
+  });
+});
 
-  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-    return res.status(400).json({ error: 'Invalid JSON request body' });
+// Centralised secure error handling middleware.
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
   }
 
-  console.error('Request error:', err.message);
-  return res.status(500).json({ error: 'An unexpected server error occurred' });
+  // Malformed JSON request.
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      error: 'Invalid JSON request body'
+    });
+  }
+
+  // Request exceeds the configured body size limit.
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'Request body is too large'
+    });
+  }
+
+  // Unsupported request encoding or character set.
+  if (
+    err.type === 'encoding.unsupported' ||
+    err.type === 'charset.unsupported'
+  ) {
+    return res.status(415).json({
+      error: 'Unsupported request encoding'
+    });
+  }
+
+  // Avoid exposing internal errors or sensitive request data.
+  console.error('Unexpected request error');
+
+  return res.status(500).json({
+    error: 'An unexpected server error occurred'
+  });
 });
 initDatabase()
   .then(() => {

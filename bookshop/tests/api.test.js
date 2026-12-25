@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const BASE_URL = 'http://127.0.0.1:3001';
+const BASE_URL = process.env.BOOKSHOP_BASE_URL || 'http://127.0.0.1:3001';
 
 async function getJSON(path) {
     const response = await fetch(`${BASE_URL}${path}`, {
