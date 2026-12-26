@@ -72,6 +72,34 @@ function logSecurityEvent(event, req, details = {}) {
   }));
 }
 
+function createRateLimiter({ windowMs, max, keyPrefix }) {
+  const buckets = new Map();
+
+  return (req, res, next) => {
+    const key = `${keyPrefix}:${req.ip || 'unknown'}`;
+    const now = Date.now();
+    const entry = buckets.get(key);
+
+    if (!entry || now > entry.resetAt) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+
+    if (entry.count >= max) {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', req, { keyPrefix });
+      return res.status(429).json({
+        error: 'Too many requests. Please try again later.'
+      });
+    }
+
+    entry.count += 1;
+    next();
+  };
+}
+
+const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, keyPrefix: 'auth' });
+const writeLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30, keyPrefix: 'write' });
+
 function queryAll(sql, params = []) {
   const statement = db.prepare(sql);
   try {
@@ -222,7 +250,10 @@ app.get('/api/books', (req, res) => {
 });
 
 app.get('/api/books/search', (req, res) => {
-  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (q.length > 100) {
+    return res.status(400).json({ error: 'Search query must be 100 characters or fewer' });
+  }
   const results = queryAll(
     `SELECT * FROM books
      WHERE title LIKE ? OR author LIKE ? OR category LIKE ?`,
@@ -243,18 +274,27 @@ app.get('/api/books/:id/reviews', (req, res) => {
   ));
 });
 
-app.post('/api/books/:id/reviews', (req, res) => {
+app.post('/api/books/:id/reviews', writeLimiter, (req, res) => {
   const bookId = Number(req.params.id);
   const { author = 'Anonymous', rating = 5, comment = '' } = req.body || {};
+  const trimmedAuthor = typeof author === 'string' ? author.trim() : '';
+  const trimmedComment = typeof comment === 'string' ? comment.trim() : '';
+  const numericRating = Number(rating);
 
-  if (!Number.isInteger(bookId) || bookId < 1 ||
-      typeof author !== 'string' || typeof comment !== 'string') {
-    return res.status(400).json({ error: 'Invalid review data' });
+  if (
+    !Number.isInteger(bookId) || bookId < 1 ||
+    !trimmedAuthor || trimmedAuthor.length > 60 ||
+    !trimmedComment || trimmedComment.length > 1000 ||
+    !Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5
+  ) {
+    return res.status(400).json({
+      error: 'Invalid review data (author 1–60 chars, comment 1–1000 chars, rating 1–5)'
+    });
   }
 
   runQuery(
     'INSERT INTO reviews (book_id, author, rating, comment) VALUES (?, ?, ?, ?)',
-    [bookId, author, Number(rating), comment]
+    [bookId, trimmedAuthor, numericRating, trimmedComment]
   );
 
   res.status(201).json({ message: 'Review added' });
@@ -394,24 +434,89 @@ app.get('/api/orders', authenticate, (req, res) => {
   res.json(orders);
 });
 
-// Authenticated order creation. The server derives user_id from the verified token.
-app.post('/api/orders', authenticate, (req, res) => {
-  const { items, total, shipping_address = '' } = req.body || {};
+// Authenticated order creation with server-side price calculation and transactional stock checks.
+app.post('/api/orders', authenticate, writeLimiter, (req, res, next) => {
+  const { items, shipping_address = '' } = req.body || {};
+  const trimmedAddress = typeof shipping_address === 'string' ? shipping_address.trim() : '';
 
-  if (typeof items !== 'string' || !items.trim() ||
-      typeof shipping_address !== 'string' || !shipping_address.trim()) {
-    return res.status(400).json({ error: 'Invalid order data' });
+  if (!trimmedAddress || trimmedAddress.length > 250) {
+    return res.status(400).json({ error: 'Provide a valid shipping address (1-250 characters)' });
   }
 
-  // Owen's order-calculation/stock-validation task should replace client-supplied
-  // items and total with server-side basket and catalogue calculations.
-  runQuery(
-    `INSERT INTO orders (user_id, items, total, shipping_address, status)
-     VALUES (?, ?, ?, ?, 'Processing')`,
-    [req.user.id, items, Number(total), shipping_address.trim()]
-  );
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+    return res.status(400).json({ error: 'Order must contain between 1 and 50 line items' });
+  }
 
-  res.status(201).json({ message: 'Order placed successfully' });
+  // Merge duplicate book IDs and validate quantities
+  const requested = new Map();
+  for (const item of items) {
+    const bookId = Number(item?.bookId);
+    const quantity = Number(item?.quantity);
+    if (!Number.isInteger(bookId) || bookId < 1 || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return res.status(400).json({ error: 'Invalid book ID or quantity in order' });
+    }
+    requested.set(bookId, (requested.get(bookId) || 0) + quantity);
+  }
+
+  try {
+    db.run('BEGIN TRANSACTION');
+
+    let serverTotal = 0;
+    const summaryParts = [];
+
+    for (const [bookId, quantity] of requested.entries()) {
+      const rows = queryAll('SELECT id, title, price, stock FROM books WHERE id = ?', [bookId]);
+      if (!rows.length) {
+        db.run('ROLLBACK');
+        logSecurityEvent('ORDER_REJECTED', req, { reason: 'BOOK_NOT_FOUND', bookId });
+        return res.status(404).json({ error: `Book #${bookId} not found` });
+      }
+
+      const book = rows[0];
+      if (Number(book.stock) < quantity) {
+        db.run('ROLLBACK');
+        logSecurityEvent('ORDER_REJECTED', req, {
+          reason: 'INSUFFICIENT_STOCK',
+          bookId,
+          requested: quantity,
+          available: book.stock
+        });
+        return res.status(409).json({ error: `Insufficient stock for ${book.title}` });
+      }
+
+      serverTotal += Number(book.price) * quantity;
+      summaryParts.push(`${book.title} (x${quantity})`);
+      runQuery('UPDATE books SET stock = stock - ? WHERE id = ?', [quantity, bookId]);
+    }
+
+    const roundedTotal = Number(serverTotal.toFixed(2));
+    const itemsSummary = summaryParts.join(', ');
+
+    runQuery(
+      `INSERT INTO orders (user_id, items, total, shipping_address, status)
+       VALUES (?, ?, ?, ?, 'Processing')`,
+      [req.user.id, itemsSummary, roundedTotal, trimmedAddress]
+    );
+
+    const created = queryAll('SELECT last_insert_rowid() AS id');
+    db.run('COMMIT');
+
+    logSecurityEvent('ORDER_CREATED', req, {
+      orderId: created[0]?.id || null,
+      itemCount: requested.size,
+      total: roundedTotal
+    });
+
+    return res.status(201).json({
+      message: 'Order placed successfully',
+      orderId: created[0]?.id || null,
+      total: roundedTotal,
+      items: itemsSummary
+    });
+  } catch (error) {
+    try { db.run('ROLLBACK'); } catch {}
+    return next(error);
+  }
 });
 
 // Return a consistent JSON response for unknown API endpoints.
