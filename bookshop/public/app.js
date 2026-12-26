@@ -668,74 +668,59 @@ async function checkout() {
     .getElementById('checkoutAddress')
     .value.trim();
 
-  if (!shipping_address) {
-    return alert('Please provide a shipping address.');
+  if (!shipping_address || shipping_address.length > 250) {
+    return alert('Please provide a valid shipping address (1–250 characters).');
   }
 
-  const orderButton = document.querySelector(
-    '[data-click="checkout"]'
-  );
+  const orderButton = document.querySelector('[data-click="checkout"]');
+  if (!orderButton || orderButton.disabled) return;
 
-  if (!orderButton || orderButton.disabled) {
-    return;
+  // Group basket items into [{ bookId, quantity }]
+  const grouped = new Map();
+  for (const item of basket) {
+    const bookId = Number(item.id);
+    grouped.set(bookId, (grouped.get(bookId) || 0) + 1);
   }
-
-  const total = basket.reduce(
-    (sum, item) => sum + Number(item.price),
-    0
-  );
-
-  const items = basket.map(item => item.title).join(', ');
+  const items = Array.from(grouped.entries()).map(([bookId, quantity]) => ({
+    bookId,
+    quantity
+  }));
 
   orderButton.disabled = true;
 
   try {
     const response = await fetch('/api/orders', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        items,
-        total,
-        shipping_address
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, shipping_address })
     });
+
+    const data = await response.json().catch(() => ({}));
 
     if (response.status === 401) {
       return alert('Please log in before placing an order.');
     }
-
     if (response.status === 403) {
       return alert('You are not authorised to place this order.');
     }
-
-    if (
-      response.status === 400 ||
-      response.status === 422
-    ) {
-      return alert('Invalid order details. Please check your information.');
+    if (response.status === 409) {
+      return alert(data.error || 'Insufficient stock for one or more items.');
     }
-
+    if (response.status === 400 || response.status === 422) {
+      return alert(data.error || 'Invalid order details. Please check your information.');
+    }
     if (response.status !== 201) {
-      return alert(
-        'Unable to confirm your order. Please check your orders before trying again.'
-      );
+      return alert('Unable to confirm your order. Please check your orders before trying again.');
     }
 
     basket = [];
-
     document.getElementById('basketCount').textContent = '0';
-
+    await loadBooks(); // Refresh catalogue stock counts immediately
     closeModals();
 
-    alert('Order placed successfully!');
-
-  } catch (error) {
-    alert(
-      'Unable to confirm your order. Check your connection and your orders before trying again.'
-    );
-
+    alert(`Order placed successfully! Server total: £${Number(data.total).toFixed(2)}`);
+  } catch {
+    alert('Unable to confirm your order. Check your connection and your orders before trying again.');
   } finally {
     orderButton.disabled = false;
   }
