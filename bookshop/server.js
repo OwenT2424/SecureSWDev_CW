@@ -59,6 +59,19 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 let db;
 
+function logSecurityEvent(event, req, details = {}) {
+  console.log(JSON.stringify({
+    timestamp: new Date().toISOString(),
+    event,
+    method: req?.method || null,
+    path: req?.originalUrl || null,
+    ip: req?.ip || null,
+    userId: req?.user?.id || null,
+    role: req?.user?.role || null,
+    ...details
+  }));
+}
+
 function queryAll(sql, params = []) {
   const statement = db.prepare(sql);
   try {
@@ -103,6 +116,7 @@ function authenticate(req, res, next) {
       : null);
 
   if (!token) {
+    logSecurityEvent('AUTH_MISSING_TOKEN', req);
     return res.status(401).json({ error: 'Authentication required' });
   }
 
@@ -112,12 +126,14 @@ function authenticate(req, res, next) {
     });
     next();
   } catch {
+    logSecurityEvent('AUTH_INVALID_TOKEN', req);
     return res.status(401).json({ error: 'Invalid or expired session' });
   }
 }
 
 function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') {
+    logSecurityEvent('AUTHZ_DENIED', req, { requiredRole: 'admin' });
     return res.status(403).json({ error: 'Administrator access required' });
   }
   next();
@@ -245,7 +261,7 @@ app.post('/api/books/:id/reviews', (req, res) => {
 });
 
 // Login: verify Argon2 hash and issue a short-lived JWT cookie.
-app.post('/api/login', async (req, res, next) => {
+app.post('/api/login', authLimiter,  async (req, res, next) => {
   try {
     const { email = '', password = '' } = req.body || {};
 
@@ -269,6 +285,7 @@ app.post('/api/login', async (req, res, next) => {
       !users.length ||
       !(await argon2.verify(users[0].password, password))
     ) {
+      logSecurityEvent('LOGIN_FAILED', req, { email: email.toLowerCase().trim() });
       return res.status(401).json({
         error: 'Invalid credentials'
       });
@@ -283,6 +300,8 @@ app.post('/api/login', async (req, res, next) => {
     );
 
     createAuthCookie(token, res);
+
+    logSecurityEvent('LOGIN_SUCCESS', req, { userId: user.id, role: user.role });
 
     return res.json({
       user: publicUser(user)
@@ -316,7 +335,7 @@ app.post('/api/logout', (req, res) => {
 });
 
 // Public registration always creates a customer.
-app.post('/api/register', async (req, res, next) => {
+app.post('/api/register', authLimiter, async (req, res, next) => {
   const { name, email, password, address = '' } = req.body || {};
 
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
@@ -339,12 +358,15 @@ app.post('/api/register', async (req, res, next) => {
       [name.trim(), email.toLowerCase().trim(), passwordHash, address.trim()]
     );
 
+    logSecurityEvent('REGISTER_SUCCESS', req, { email: email.toLowerCase().trim() });
+
     res.status(201).json({
       message: 'Account registered. You can now sign in.',
       assignedRole: 'customer'
     });
   } catch (error) {
     if (String(error.message).includes('UNIQUE')) {
+      logSecurityEvent('REGISTER_CONFLICT', req, { email: email.toLowerCase().trim() });
       return res.status(409).json({ error: 'Email is already registered' });
     }
     return next(error);
