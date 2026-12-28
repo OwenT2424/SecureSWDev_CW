@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+cookies.txt
+customer-cookies.txt
+fakeadmin-cookies.txt
+# Dependencies
+node_modules/
+
+# Authentication test cookies
+*-cookies.txt
+cookies.txt
+test-cookies.txt
